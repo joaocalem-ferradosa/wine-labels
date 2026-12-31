@@ -1,24 +1,24 @@
-const watch=(els,fn,opt)=>{const o=new IntersectionObserver(x=>x.forEach(fn),opt);els.forEach(e=>o.observe(e))};
 const shots=[...document.querySelectorAll('.stage picture')],steps=[...document.querySelectorAll('.step')];
-watch(steps,e=>{if(e.isIntersecting)shots.forEach((s,i)=>s.classList.toggle('on',i===steps.indexOf(e.target)))},{rootMargin:'-50% 0px -50% 0px'});
 const f=k=>document.querySelector(`[data-f=${k}]`);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const choose=id=>{const w=WINES[id];for(const k of ['name','kind','taste'])f(k).textContent=w[k];f('link').href='wines.html#'+id;};
 document.querySelector('.pick fieldset').addEventListener('change',e=>{choose(e.target.value);
-  if(!calm)document.querySelectorAll('.chosen>div:first-child,.chosen>p').forEach((x,i)=>x.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:450,delay:i*70,easing:'cubic-bezier(.22,.61,.36,1)',fill:'backwards'}))});
+  if(!calm)document.querySelectorAll('.chosen>div:first-child,.chosen>p').forEach((x,i)=>x.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:500,delay:i*90,easing:'cubic-bezier(.22,.61,.36,1)',fill:'backwards'}))});
 choose(document.querySelector('[name=wine]:checked').value);
 const $=q=>document.querySelector(q),hill=$('.hill'),descent=$('.descent'),book=$('.book');
 const stage=$('.stage'),lens=$('.hero picture'),fades=steps.map(s=>s.firstElementChild);let vh=stage.offsetHeight;
 const clamp=v=>Math.min(1,Math.max(0,v)),edge=el=>el.getBoundingClientRect().top/vh;
 const last=new Map(),set=(el,v)=>{v=v.toFixed(4);if(last.get(el)!==v){last.set(el,v);el.style.setProperty('--p',v)}};
-const inks=[[$('.hill .draw'),.85,.22,0],[$('.kept .draw'),.88,.5,0]];
+const inks=[[$('.hill .draw'),.88,.3,0],[$('.kept .draw'),.88,.42,0]];
+let now=0;
 const move=()=>{const h=edge(hill),b=edge(book),d=-edge(descent),k=inks.map(x=>x[3]=Math.max(x[3],clamp((x[1]-edge(x[0]))/(x[1]-x[2]))));
-  document.body.classList.toggle('over',h*vh>90);if(calm)return;
+  document.body.classList.toggle('over',h*vh>90);while(now<shots.length-1&&d>=now+.5)now++;while(now>0&&d<now-.58)now--;shots.forEach((s,i)=>s.classList.toggle('on',i<=now));if(calm)return;
   if(h>-.1)lens.style.transform=`scale(${1+clamp(1-h)*.07})`;set(book,clamp((1-b)/.88));
   shots.forEach((s,i)=>set(s,clamp((d-i+1)/2)));
-  fades.forEach((s,i)=>{if(i<fades.length-1)s.style.opacity=clamp(1-(d-i-.12)/.3)});
+  fades.forEach((s,i)=>{const k=d-i;s.classList.toggle('off',(i>0&&k<-.3)||(i<fades.length-1&&k>(s.classList.contains('off')?.16:.22)))});
   inks.forEach((x,i)=>set(x[0],k[i]))};
 let due=0;const ask=()=>{due||=requestAnimationFrame(()=>{due=0;move()})};
 addEventListener('scroll',ask,{passive:true});addEventListener('resize',()=>{vh=stage.offsetHeight;ask()});move();
 addEventListener('load',()=>shots.forEach(s=>s.lastElementChild.decode().catch(()=>{})));
-if(!calm){const pick=$('.pick');pick.classList.add('wait');const o=new IntersectionObserver(([e])=>{if(e.isIntersecting){const b=[...pick.querySelectorAll('fieldset img')];b.forEach((x,i)=>x.style.transitionDelay=i*90+'ms');pick.classList.remove('wait');setTimeout(()=>b.forEach(x=>x.style.transitionDelay=''),1200);o.disconnect()}},{threshold:.3});o.observe($('.pick fieldset'))}
+const pick=$('.pick'),bottles=[...pick.querySelectorAll('fieldset img')];
+if(calm)pick.classList.add('go');else{const o=new IntersectionObserver(([e])=>{if(!e.isIntersecting)return;o.disconnect();Promise.race([Promise.allSettled(bottles.map(b=>b.decode())),new Promise(r=>setTimeout(r,2500))]).then(()=>{bottles.forEach((x,i)=>x.style.transitionDelay=i*90+'ms');pick.classList.add('go');setTimeout(()=>{bottles.forEach(x=>x.style.transitionDelay='');pick.classList.add('set')},1500)})},{threshold:.3});o.observe(pick.querySelector('fieldset'))}
